@@ -1,9 +1,9 @@
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diffDocumentPath } from '../../shared/diffSides';
 import { isFile, workingFileFor } from './openFilePath';
+import { makeTempDir } from '../testTmp';
 
 describe('workingFileFor', () => {
   const root = path.resolve('/work/repo');
@@ -36,7 +36,7 @@ describe('workingFileFor', () => {
 
 describe('isFile', () => {
   it('is true only for a file that exists', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ggr-open-'));
+    const dir = makeTempDir('ggr-open-');
     try {
       const file = path.join(dir, 'a.txt');
       fs.writeFileSync(file, 'a');

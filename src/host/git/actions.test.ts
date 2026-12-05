@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +7,7 @@ vi.mock('vscode', () => ({ l10n: { bundle: undefined, t: (s: string) => s }, env
 
 import { runGitAction } from './actions';
 import { pushTagToRemotes } from './tagPush';
+import { makeTempDir } from '../testTmp';
 
 describe('pushTagToRemotes', () => {
   it('pushes each selected remote in order', async () => {
@@ -51,7 +51,7 @@ function git(...args: string[]): string {
 }
 
 beforeEach(() => {
-  repo = fs.mkdtempSync(path.join(os.tmpdir(), 'ggr-actions-'));
+  repo = makeTempDir('ggr-actions-');
   git('init', '-q', '-b', 'main');
   git('config', 'user.name', 'Test');
   git('config', 'user.email', 'test@example.com');
@@ -177,7 +177,7 @@ describe('squashRange', () => {
 
 describe('deleteTag', () => {
   function bareRemote(): string {
-    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'ggr-remote-'));
+    const bare = makeTempDir('ggr-remote-');
     execFileSync('git', ['init', '--bare', '-q', bare], { encoding: 'utf8' });
     remotesToClean.push(bare);
     return bare;

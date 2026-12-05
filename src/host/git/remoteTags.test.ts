@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rmSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
+import { makeTempDir } from '../testTmp';
 import { listRemoteTagTips } from './remoteTags';
 
 const dirs: string[] = [];
@@ -16,7 +15,7 @@ function gitOk(cwd: string, args: string[]): void {
 }
 
 function init(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'ggr-rtag-'));
+  const dir = makeTempDir('ggr-rtag-');
   dirs.push(dir);
   gitOk(dir, ['init', '-b', 'main']);
   gitOk(dir, ['config', 'user.email', 'a@ex']);

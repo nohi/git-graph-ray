@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { makeTempDir } from '../testTmp';
 import { listWorktrees, loadWorktreeDirt } from './worktree';
 import { gitMaybe } from './runner';
 
@@ -51,7 +51,7 @@ describe('loadWorktreeDirt against real worktrees', () => {
   const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'ggr-wt-'));
+    root = makeTempDir('ggr-wt-');
     repo = path.join(root, 'repo');
     fs.mkdirSync(repo);
     git('init', '-q', '-b', 'main');

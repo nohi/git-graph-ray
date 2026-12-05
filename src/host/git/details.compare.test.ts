@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { noCommonParentNote } from '../../shared/compareSplit';
 import { UNCOMMITTED } from '../../shared/types';
+import { makeTempDir } from '../testTmp';
 import { loadDetails } from './details';
 
 const dirs: string[] = [];
@@ -23,7 +23,7 @@ function write(cwd: string, name: string, text: string): void {
 }
 
 function init(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'ggr-cmp-'));
+  const dir = makeTempDir('ggr-cmp-');
   dirs.push(dir);
   git(dir, ['init', '-b', 'main']);
   git(dir, ['config', 'user.email', 'a@ex']);

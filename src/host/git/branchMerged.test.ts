@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rmSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
+import { makeTempDir } from '../testTmp';
 import { branchFullyMerged } from './branchMerged';
 
 const dirs: string[] = [];
@@ -12,7 +11,7 @@ function git(cwd: string, args: string[]): void {
 }
 
 function init(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'ggr-merged-'));
+  const dir = makeTempDir('ggr-merged-');
   dirs.push(dir);
   git(dir, ['init', '-b', 'main']);
   git(dir, ['config', 'user.email', 'a@ex']);

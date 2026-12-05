@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rmSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { makeTempDir } from '../testTmp';
 import { parseCatFileBatch, signatureFromCommit, signatureKindFromCommit } from './signature';
 
 function git(cwd: string, args: string[], input?: Buffer): Buffer {
@@ -210,7 +209,7 @@ describe('parseCatFileBatch', () => {
   });
 
   it('reads signature types from git cat-file --batch', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'ggr-sig-'));
+    const dir = makeTempDir('ggr-sig-');
     try {
       git(dir, ['init', '-q']);
       const tree = git(dir, ['hash-object', '-t', 'tree', '-w', '--stdin'], Buffer.alloc(0)).toString('utf8').trim();
@@ -232,7 +231,9 @@ describe('parseCatFileBatch', () => {
 
 describe('signed commits in this repository', () => {
   it('reads the SSH key type, hash, and namespace without verifying', () => {
-    const body = git(process.cwd(), ['cat-file', 'commit', '6b42b75712deb06ea8e1a3452a9ad5f75e311e14']);
+    // Scoped to this invocation so the read-only probe still works when the
+    // checkout is owned by another user (for example, inside a sandbox).
+    const body = git(process.cwd(), ['-c', `safe.directory=${process.cwd()}`, 'cat-file', 'commit', '6b42b75712deb06ea8e1a3452a9ad5f75e311e14']);
     expect(signatureFromCommit(body)).toMatchObject({
       kind: 'ssh',
       keyAlgorithm: 'Ed25519',
