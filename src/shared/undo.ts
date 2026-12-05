@@ -91,8 +91,8 @@ export function undoPolicy(action: GitAction): { record: boolean; warning: strin
       };
     case 'deleteTag':
       return {
-        record: true,
-        warning: action.deleteOnRemote ? t('The remote tag was deleted and will not be restored.') : null,
+        record: action.local,
+        warning: action.local && action.remotes.filter(Boolean).length ? t('The remote tag was deleted and will not be restored.') : null,
       };
     case 'addTag':
       return {

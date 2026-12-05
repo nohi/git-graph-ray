@@ -189,7 +189,7 @@ export type GitAction =
   | { kind: 'amendHead'; hash: string; message: string; includeStaged: boolean }
   | { kind: 'squashRange'; base: string; hashes: string[]; message: string }
   | { kind: 'addTag'; hash: string; name: string; annotated: boolean; message?: string; pushTo?: string[] }
-  | { kind: 'deleteTag'; name: string; deleteOnRemote?: string }
+  | { kind: 'deleteTag'; name: string; local: boolean; remotes: string[] }
   | { kind: 'pushTag'; name: string; remotes: string[] }
   | { kind: 'stash'; includeUntracked: boolean; message?: string; paths?: string[] }
   | { kind: 'createCommitPatch'; destination: string; commits: PatchCommit[] }

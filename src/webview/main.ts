@@ -1,6 +1,6 @@
 import { t } from '@vscode/l10n';
 import { copyDateFilter, dateBuckets, emptyDateFilter, filterBuckets, hideAllMonths, hideMonth, hideYear, showAllMonths } from '../shared/dateFilter';
-import { applySpaceSubstitution, defaultRepoSettings } from '../shared/dialogs';
+import { applySpaceSubstitution, defaultRepoSettings, isCtrlEnterSubmitKey } from '../shared/dialogs';
 import { folderMenu, wantsNestedFolderToggle } from '../shared/fileTree';
 import { displayedRange, toggleCommitSelection } from '../shared/historyActions';
 import { lanePriorityToSetting, removeLanePriority } from '../shared/layout';
@@ -22,7 +22,7 @@ import { continueFindJump, runFind, scheduleFind, showFindPosition } from './fin
 import { bindHistoryMenu, closeHistoryMenus, paintUndoButtons, placeBusyHint, renderUndoGraphs, requestHistory, sendGit, setGitBusy, showUndoPreview } from './undoUi';
 import { bindColResize, bindSashes } from './colsUi';
 import { acceptDetails, fileMenu, fileRef, onDetailsClick } from './detailsUi';
-import { chooseCompare, clearCursorDialog, closeConfirmTip, fillCompareList, gitDialog, hideLabelColourTip, indexRemoteTags, labelColourHsv, lanePriorityDialog, moveLabelColourSv, paintRemoteTagError, paintTagRemoteMarks, placeCursorDialog, renderLabelColourHsv, showConfirmTip, syncAmendForm, syncDeleteBranchForm, syncGitOkFromRemotes, syncLabelColourOk, syncLanePriorityForm, syncSquashForm, syncWorktreeForm, toggleLabelColourTip } from './dialogsUi';
+import { chooseCompare, clearCursorDialog, closeConfirmTip, fillCompareList, gitDialog, hideLabelColourTip, indexRemoteTags, labelColourHsv, lanePriorityDialog, moveLabelColourSv, paintRemoteTagError, paintTagRemoteMarks, placeCursorDialog, renderLabelColourHsv, showConfirmTip, syncAmendForm, syncDeleteBranchForm, syncDeleteTagAvailability, syncDeleteTagForm, syncGitOkFromRemotes, syncLabelColourOk, syncLanePriorityForm, syncSquashForm, syncWorktreeForm, toggleLabelColourTip } from './dialogsUi';
 import { checkoutChip, pickWaiters, togglePickedBranch } from './gitActions';
 import { menuCommit, menuRef, onMenu, openSelectionCopy, showAmendDialog, showCtrlSelection } from './menusUi';
 import { jumpToStash, onKey, refreshGraph } from './keys';
@@ -141,8 +141,10 @@ window.addEventListener('message', (ev: MessageEvent<HostToView>) => {
     if (m.requestId !== state.remoteTagReq || !state.tagMark) return;
     state.remoteTagLoading = false;
     state.remoteTagCommits = indexRemoteTags(m.tags);
+    state.remoteTagErrors = new Set(m.errors.map((error) => error.remote));
     paintTagRemoteMarks();
     paintRemoteTagError(m.errors);
+    syncDeleteTagAvailability();
   } else if (m.type === 'picked') {
     const waiter = pickWaiters.get(m.requestId);
     if (waiter) {
@@ -299,6 +301,7 @@ function bindDialogs(): void {
   $('git-body').addEventListener('change', () => {
     syncGitOkFromRemotes();
     syncDeleteBranchForm();
+    syncDeleteTagForm();
     if (document.getElementById('lp-pattern')) syncLanePriorityForm();
     if (state.tagMark) paintTagRemoteMarks();
   });
@@ -362,6 +365,7 @@ function bindDialogs(): void {
     state.tagMark = null;
     state.remoteTagReq = '';
     state.remoteTagLoading = false;
+    state.remoteTagErrors = new Set();
     state.gitDialogAt = null;
     clearCursorDialog(dlg);
   });
@@ -369,6 +373,15 @@ function bindDialogs(): void {
     if (ev.key === 'Escape') {
       state.dialogOk = null;
       ev.stopPropagation();
+      return;
+    }
+    if (isCtrlEnterSubmitKey(ev)) {
+      const target = ev.target as HTMLElement;
+      if (target.id === 'git-cancel') return;
+      if ($('git-ok').disabled) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      form.requestSubmit($('git-ok') as unknown as HTMLButtonElement);
       return;
     }
     if (ev.key !== 'Enter' || ev.isComposing) return;

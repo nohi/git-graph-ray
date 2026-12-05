@@ -101,7 +101,7 @@
 
 - Worktree: 開く（同/新窓）、削除（メイン以外）、追加
 - Stash: apply/pop/branch/drop、未コミット全体、または詳細で Ctrl/Cmd+クリックしたファイルだけ
-- Tag: add/delete/push/rebase interactive
+- Tag: add/delete/push/rebase interactive。削除は `Delete tag` ダイアログで Local（初期チェック済み）と各リモートのチェックボックスから対象を選び、リモートへは `push --delete refs/tags/<name>` する。ローカルタグがなければ Local は無効。リモートは照会中に無効で、タグがないリモートは無効のまま残し、照会に失敗したリモートは選べるままにする。リモート削除が失敗したらローカルタグは残す
 - Branch: create/checkout/rename/delete/merge/rebase/rebase interactive/push/PR
 - Remote: checkout/delete/fetch-into/merge/pull（rebase / no-ff / squash）/rebase interactive/PR
 - Uncommitted: stash/reset/clean/SCM、パッチ作成、パッチ適用
@@ -113,7 +113,7 @@
 - Shift+クリックでグラフ上の範囲を選ぶ。Ctrl/Cmd+クリックで個別に追加・解除でき、連続していなくてもよい。2件のときはその差分を開き、3件以上では詳細を閉じる。右クリックで cherry-pick。マージは除き、古い順
 - 進行中の merge / rebase / cherry-pick / revert / `git am` は衝突ファイル名から VS Code のマージエディタを開く
 - 自動 fetch は `fetch.auto`（既定オフ）。間隔は `fetch.everySeconds`（既定 180 秒、最小 15）
-- Reword: Git >= 2.54 のみ。未満はメニュー非表示。履歴書き換え時は確認
+- Reword: Git >= 2.54 のみ。未満はメニュー非表示。履歴書き換え時は確認。ダイアログでは Ctrl/Cmd+Enter で OK と同じ確定ができる（テキストエリアの通常の Enter は改行）
 - 対話 rebase は統合ターミナル。シェルは `terminal.shell`。空なら統合ターミナルの既定。rebase が成功したらそのターミナルを閉じる。止まったときは開いたまま。askpass は InputBox
 
 ## 9. Repository Settings

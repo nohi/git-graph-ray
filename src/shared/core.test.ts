@@ -216,4 +216,11 @@ describe('parseLog', () => {
     expect(rows[0]?.hash).toBe('abc');
     expect(rows[0]?.subject).toBe('hello');
   });
+
+  it('does not keep the record terminator on the subject', () => {
+    const rs = '\u001e';
+    const us = '\u001f';
+    const rows = parseLog(`${rs}abc${us}def${us}n${us}e${us}1${us}cn${us}ce${us}2${us}hello\n${rs}def${us}abc${us}n${us}e${us}1${us}cn${us}ce${us}2${us}world\r\n`);
+    expect(rows.map((row) => row.subject)).toEqual(['hello', 'world']);
+  });
 });

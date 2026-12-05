@@ -122,10 +122,22 @@ export async function runGitAction(
       });
       return;
     }
-    case 'deleteTag':
-      await gitOk(git, cwd, ['tag', '-d', action.name]);
-      if (action.deleteOnRemote) await gitOk(git, cwd, ['push', action.deleteOnRemote, `--delete`, `refs/tags/${action.name}`]);
+    case 'deleteTag': {
+      // Remotes first, so a failed remote deletion keeps the local tag.
+      const remotes = action.remotes.filter(Boolean);
+      const done: string[] = [];
+      for (const remote of remotes) {
+        try {
+          await gitOk(git, cwd, ['push', remote, '--delete', `refs/tags/${action.name}`]);
+          done.push(remote);
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : String(error);
+          throw new PartialRemotePushError(detail, done);
+        }
+      }
+      if (action.local) await gitOk(git, cwd, ['tag', '-d', action.name]);
       return;
+    }
     case 'pushTag': {
       const remotes = action.remotes.filter(Boolean);
       const done: string[] = [];

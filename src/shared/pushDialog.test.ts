@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTagDialogHtml, parsePushMode, preferredPushRemote, pushBranchDialogHtml, pushTagDialogHtml, tagOnRemoteIcon, tagRemoteLoadingIcon } from './pushDialog';
+import { addTagDialogHtml, deleteTagDialogHtml, deleteTagRemoteDisabled, hasDeleteTagTarget, parsePushMode, preferredPushRemote, pushBranchDialogHtml, pushTagDialogHtml, tagOnRemoteIcon, tagRemoteLoadingIcon } from './pushDialog';
 
 describe('preferredPushRemote', () => {
   it('prefers origin when present', () => {
@@ -46,6 +46,53 @@ describe('pushTagDialogHtml', () => {
     const html = pushTagDialogHtml(['upstream', 'origin']);
     expect(html).toContain('data-tag-mark="origin"');
     expect(html).toContain('data-tag-mark="upstream"');
+  });
+});
+
+describe('deleteTagDialogHtml', () => {
+  it('shows a checked Local checkbox and a disabled checkbox for each remote until the lookup finishes', () => {
+    const one = deleteTagDialogHtml(['origin']);
+    expect(one).toContain('type="checkbox" id="del-local" checked');
+    expect(one).not.toContain('id="del-local" disabled');
+    expect(one).toContain('type="checkbox" name="rm" value="origin" disabled');
+    expect(one).not.toContain('value="origin" checked');
+    expect(one).not.toContain('<select');
+    expect(one).toContain('data-tag-mark="origin"');
+    expect(one).toContain('id="tag-remote-err" class="dlg-warn" hidden');
+    const many = deleteTagDialogHtml(['upstream', 'origin']);
+    expect(many).toContain('type="checkbox" name="rm" value="upstream" disabled');
+    expect(many).toContain('type="checkbox" name="rm" value="origin" disabled');
+    expect(many).not.toContain('checked/> upstream');
+    expect(deleteTagDialogHtml([])).toContain('id="del-local"');
+    expect(deleteTagDialogHtml([])).not.toContain('name="rm"');
+  });
+
+  it('disables Local when the local tag is gone, for a remote-only tag', () => {
+    const html = deleteTagDialogHtml(['origin'], { localExists: false });
+    expect(html).toContain('type="checkbox" id="del-local" disabled');
+    expect(html).not.toContain('id="del-local" checked');
+    expect(html).toContain('type="checkbox" name="rm" value="origin" disabled');
+  });
+
+  it('requires at least one deletion target', () => {
+    expect(hasDeleteTagTarget(true, [])).toBe(true);
+    expect(hasDeleteTagTarget(false, ['origin'])).toBe(true);
+    expect(hasDeleteTagTarget(true, ['origin'])).toBe(true);
+    expect(hasDeleteTagTarget(false, [])).toBe(false);
+  });
+});
+
+describe('deleteTagRemoteDisabled', () => {
+  it('disables while loading and when the remote has no such tag', () => {
+    expect(deleteTagRemoteDisabled({ loading: true, exists: false, failed: false })).toBe(true);
+    expect(deleteTagRemoteDisabled({ loading: true, exists: true, failed: false })).toBe(true);
+    expect(deleteTagRemoteDisabled({ loading: false, exists: false, failed: false })).toBe(true);
+  });
+
+  it('enables when the tag exists, or when the lookup failed and absence is unproven', () => {
+    expect(deleteTagRemoteDisabled({ loading: false, exists: true, failed: false })).toBe(false);
+    expect(deleteTagRemoteDisabled({ loading: false, exists: true, failed: true })).toBe(false);
+    expect(deleteTagRemoteDisabled({ loading: false, exists: false, failed: true })).toBe(false);
   });
 });
 

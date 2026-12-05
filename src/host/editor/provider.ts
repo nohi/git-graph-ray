@@ -1628,6 +1628,6 @@ function remoteTagCacheMs(): number {
 function remoteTagTargets(action: GitAction): string[] {
   if (action.kind === 'addTag') return action.pushTo?.filter(Boolean) ?? [];
   if (action.kind === 'pushTag') return action.remotes.filter(Boolean);
-  if (action.kind === 'deleteTag' && action.deleteOnRemote) return [action.deleteOnRemote];
+  if (action.kind === 'deleteTag') return action.remotes.filter(Boolean);
   return [];
 }

@@ -67,6 +67,7 @@ describe('undoPolicy', () => {
     expect(undoPolicy({ kind: 'pushBranch', name: 'main', remotes: ['origin'], setUpstream: false, mode: 'normal' }).record).toBe(false);
     expect(undoPolicy({ kind: 'pushTag', name: 'v1', remotes: ['origin'] }).record).toBe(false);
     expect(undoPolicy({ kind: 'deleteRemoteBranch', remote: 'origin', name: 'origin/feature' }).record).toBe(false);
+    expect(undoPolicy({ kind: 'deleteTag', name: 'v1', local: false, remotes: ['origin'] }).record).toBe(false);
     expect(undoPolicy({ kind: 'worktreeAdd', hash: A, path: '/tmp/wt' }).record).toBe(false);
     expect(undoPolicy({ kind: 'worktreeRemove', path: '/tmp/wt', force: false }).record).toBe(false);
     expect(undoPolicy({ kind: 'worktreeOpen', path: '/tmp/wt', newWindow: false }).record).toBe(false);
@@ -87,7 +88,8 @@ describe('undoPolicy', () => {
       }).warning,
     ).toMatch(/pulled/);
     expect(undoPolicy({ kind: 'deleteBranch', name: 'feature', force: false, deleteOnRemote: 'origin' }).warning).toMatch(/remote branch/);
-    expect(undoPolicy({ kind: 'deleteTag', name: 'v1', deleteOnRemote: 'origin' }).warning).toMatch(/remote tag/);
+    expect(undoPolicy({ kind: 'deleteTag', name: 'v1', local: true, remotes: ['origin'] })).toEqual({ record: true, warning: 'The remote tag was deleted and will not be restored.' });
+    expect(undoPolicy({ kind: 'deleteTag', name: 'v1', local: true, remotes: [] })).toEqual({ record: true, warning: null });
     expect(undoPolicy({ kind: 'addTag', hash: A, name: 'v1', annotated: false, pushTo: ['origin'] }).warning).toMatch(/pushed/);
     expect(undoPolicy({ kind: 'addTag', hash: A, name: 'v1', annotated: false }).warning).toBeNull();
     expect(undoPolicy({ kind: 'addTag', hash: A, name: 'v1', annotated: false, pushTo: [] }).warning).toBeNull();
@@ -123,6 +125,7 @@ describe('undoLabel', () => {
     expect(undoPolicy({ kind: 'rebaseBranches', onto: 'main', branches: ['a'], ignoreDate: true, checkout: 'stay', onFailure: 'stop' }).record).toBe(true);
     expect(undoLabel({ kind: 'reset', hash: A, mode: 'mixed' })).toBe('Reset to aaaaaaa');
     expect(undoLabel({ kind: 'stashApply', name: 'stash@{0}', pop: true, reinstateIndex: false })).toBe('Pop stash');
+    expect(undoLabel({ kind: 'deleteTag', name: 'v1', local: true, remotes: ['origin'] })).toBe('Delete tag v1');
     expect(undoLabel({ kind: 'amendHead', hash: A, message: 'x', includeStaged: true })).toBe('Amend aaaaaaa');
     expect(undoLabel({ kind: 'squashRange', base: C, hashes: [B, A], message: 'x' })).toBe('Squash 2 commits');
   });

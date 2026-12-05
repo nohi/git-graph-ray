@@ -37,16 +37,20 @@ export function parsePushMode(value: string | null | undefined): PushMode {
   return value === 'force' || value === 'force-with-lease' ? value : 'normal';
 }
 
+function remoteCheckboxFieldHtml(remotes: string[], opts: { legend: string; checked?: string; tagMarks?: boolean; optional?: boolean }): string {
+  const boxes = remotes
+    .map(
+      (name) =>
+        `<label><input type="checkbox" name="rm" value="${escapeAttr(name)}"${name === opts.checked ? ' checked' : ''}/> ${escapeHtml(name)}${opts.tagMarks ? `<span class="dlg-tag-mark" data-tag-mark="${escapeAttr(name)}"></span>` : ''}</label>`,
+    )
+    .join('');
+  return `<fieldset class="dlg-stack"${opts.optional ? ' data-push-optional' : ''}><legend>${opts.legend}</legend>${boxes}</fieldset>`;
+}
+
 export function pushRemoteFieldHtml(remotes: string[], tagMarks = false): string {
   const preferred = preferredPushRemote(remotes);
-  const mark = (name: string) => (tagMarks ? `<span class="dlg-tag-mark" data-tag-mark="${escapeAttr(name)}"></span>` : '');
   if (remotes.length > 1) {
-    return `<fieldset class="dlg-stack"><legend>${t('Remote')}</legend>${remotes
-      .map(
-        (name) =>
-          `<label><input type="checkbox" name="rm" value="${escapeAttr(name)}"${name === preferred ? ' checked' : ''}/> ${escapeHtml(name)}${mark(name)}</label>`,
-      )
-      .join('')}</fieldset>`;
+    return remoteCheckboxFieldHtml(remotes, { legend: t('Remote'), checked: preferred, tagMarks });
   }
   const select = `<select id="rm">${
     remotes.length
@@ -61,6 +65,32 @@ export function pushTagDialogHtml(remotes: string[]): string {
   return `${pushRemoteFieldHtml(remotes, true)}${remoteTagErrorHtml()}`;
 }
 
+export function hasDeleteTagTarget(local: boolean, remotes: readonly string[]): boolean {
+  return local || remotes.length > 0;
+}
+
+/** A remote is deletable only when the lookup proved the tag is there, or when the lookup failed and absence is unproven. */
+export function deleteTagRemoteDisabled(opts: { loading: boolean; exists: boolean; failed: boolean }): boolean {
+  if (opts.loading) return true;
+  if (opts.failed) return false;
+  return !opts.exists;
+}
+
+/**
+ * Local starts checked, or disabled when the local tag is gone (a remote-only tag).
+ * Remotes start disabled until the remote-tag lookup proves the tag is there.
+ */
+export function deleteTagDialogHtml(remotes: string[], opts: { localExists?: boolean } = {}): string {
+  const localExists = opts.localExists ?? true;
+  const local = localExists
+    ? `<label><input type="checkbox" id="del-local" checked/> ${t('Local')}</label>`
+    : `<label><input type="checkbox" id="del-local" disabled/> ${t('Local')}</label>`;
+  const remoteBoxes = remotes
+    .map((name) => `<label><input type="checkbox" name="rm" value="${escapeAttr(name)}" disabled/> ${escapeHtml(name)}<span class="dlg-tag-mark" data-tag-mark="${escapeAttr(name)}"></span></label>`)
+    .join('');
+  return `<div class="dlg-stack">${local}${remoteBoxes}</div>${remoteTagErrorHtml()}`;
+}
+
 function remoteTagErrorHtml(): string {
   return '<p id="tag-remote-err" class="dlg-warn" hidden></p>';
 }
@@ -73,14 +103,7 @@ export function addTagDialogHtml(remotes: string[], opts: { annotated: boolean; 
 
 function optionalPushRemotesHtml(remotes: string[], preselect: boolean): string {
   if (!remotes.length) return '';
-  const preferred = preselect ? preferredPushRemote(remotes) : undefined;
-  const boxes = remotes
-    .map(
-      (name) =>
-        `<label><input type="checkbox" name="rm" value="${escapeAttr(name)}"${name === preferred ? ' checked' : ''}/> ${escapeHtml(name)}<span class="dlg-tag-mark" data-tag-mark="${escapeAttr(name)}"></span></label>`,
-    )
-    .join('');
-  return `<fieldset class="dlg-stack" data-push-optional><legend>${t('Push to')}</legend>${boxes}</fieldset>`;
+  return remoteCheckboxFieldHtml(remotes, { legend: t('Push to'), checked: preselect ? preferredPushRemote(remotes) : undefined, tagMarks: true, optional: true });
 }
 
 export function pushBranchDialogHtml(remotes: string[]): string {

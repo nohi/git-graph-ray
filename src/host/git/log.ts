@@ -99,7 +99,7 @@ export function parseLog(stdout: string): GraphCommit[] {
       committerName: committerName ?? '',
       committerEmail: committerEmail ?? '',
       committerDate: Number(committerDate) || 0,
-      subject: subject ?? '',
+      subject: (subject ?? '').replace(/(?:\r\n|\r|\n)+$/, ''),
       refs: [],
     });
   }

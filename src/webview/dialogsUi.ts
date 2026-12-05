@@ -5,7 +5,7 @@ import { deleteBranchConfirm } from '../shared/deleteBranch';
 import { applySpaceSubstitution } from '../shared/dialogs';
 import { lanePriorityToSetting, upsertLanePriority } from '../shared/layout';
 import { cursorDialogPlacement } from '../shared/popover';
-import { tagOnRemoteIcon, tagRemoteLoadingIcon } from '../shared/pushDialog';
+import { deleteTagRemoteDisabled, hasDeleteTagTarget, tagOnRemoteIcon, tagRemoteLoadingIcon } from '../shared/pushDialog';
 import { DEFAULT_LABEL_COLOUR, hexToHsv, hsvToHex, labelColourDialogHtml, normalizeHex, refColoursToSetting, refLabelColour, upsertRefColour } from '../shared/refColours';
 import { remoteTagErrorText, tagOnRemote } from '../shared/remoteTags';
 import { worktreeFormState } from '../shared/worktreeDialog';
@@ -158,6 +158,7 @@ export function gitDialog(title: string, body: string, onOk: () => void, at?: { 
   $('git-ok').disabled = false;
   syncGitOkFromRemotes();
   syncDeleteBranchForm();
+  syncDeleteTagForm();
   syncLanePriorityForm();
   syncAmendForm();
   syncSquashForm();
@@ -178,7 +179,7 @@ export function gitDialog(title: string, body: string, onOk: () => void, at?: { 
 }
 
 export function selectedPushRemotes(): string[] {
-  const checked = [...$('git-body').querySelectorAll<HTMLInputElement>('input[name="rm"]:checked')].map((el) => el.value);
+  const checked = [...$('git-body').querySelectorAll<HTMLInputElement>('input[name="rm"]:checked')].filter((el) => !el.disabled).map((el) => el.value);
   if (checked.length) return checked;
   const sel = $('git-body').querySelector<HTMLSelectElement>('select#rm');
   return sel?.value ? [sel.value] : [];
@@ -191,6 +192,28 @@ export function syncDeleteBranchForm(): void {
   const stored = deleteBranchConfirm(state.deleteBranchMerge, force.checked);
   warn.hidden = !stored.showWarning;
   $('git-ok').disabled = !stored.okEnabled;
+}
+
+export function syncDeleteTagForm(): void {
+  const local = document.getElementById('del-local') as HTMLInputElement | null;
+  if (!local) return;
+  const remotes = [...$('git-body').querySelectorAll<HTMLInputElement>('input[name="rm"]:checked')].filter((el) => !el.disabled).map((el) => el.value);
+  $('git-ok').disabled = !hasDeleteTagTarget(local.checked && !local.disabled, remotes);
+}
+
+/** Delete tag only: a remote without the tag stays disabled. A failed lookup leaves it enabled. */
+export function syncDeleteTagAvailability(): void {
+  if (!document.getElementById('del-local')) return;
+  if (!state.tagMark) return;
+  const name = tagMarkName();
+  for (const box of $('git-body').querySelectorAll<HTMLInputElement>('input[name="rm"]')) {
+    const exists = name ? state.remoteTagCommits.has(`${box.value}\0${name}`) : false;
+    const failed = state.remoteTagErrors.has(box.value) || state.remoteTagErrors.has('');
+    const disabled = deleteTagRemoteDisabled({ loading: state.remoteTagLoading, exists, failed });
+    if (box.disabled !== disabled) box.disabled = disabled;
+    if (disabled) box.checked = false;
+  }
+  syncDeleteTagForm();
 }
 
 export function syncLanePriorityForm(): void {
@@ -259,8 +282,10 @@ export function paintTagRemoteMarks(): void {
 export function watchRemoteTags(commit: string, name: string | null): void {
   state.tagMark = { commit, name };
   state.remoteTagCommits = new Map();
+  state.remoteTagErrors = new Set();
   state.remoteTagLoading = (state.snap?.remotes.length ?? 0) > 0;
   paintTagRemoteMarks();
+  syncDeleteTagAvailability();
   if (!state.remoteTagLoading || !state.snap) return;
   const requestId = String(++state.remoteTagSeq);
   state.remoteTagReq = requestId;

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.9.1
+
+### Features
+
+- Delete local and remote tags together from one `Delete tag` dialog.
+- Confirm dialogs with Ctrl+Enter (Cmd+Enter on macOS)
+
+### Fixes
+
+- Strip the trailing record newline from one-line commit messages in History reword.
+- Show four rows in the History reword message box.
+
 ## v0.9.0
 
 ### Features

@@ -262,14 +262,15 @@ describe('branchMenuEntries', () => {
 
   it('offers interactive rebase and a selected-branch rebase on a tag', () => {
     expect(tagMenuEntries({ visible: () => true, selectedRebase: { count: 2 } })).toEqual([
-      { id: 'tag-del', label: 'Delete' },
-      { id: 'tag-push', label: 'Push' },
+      { id: 'tag-del', label: 'Delete tags' },
+      { id: 'tag-push', label: 'Push tags' },
       { id: 'rbi', label: 'Rebase interactive on this tag' },
       { id: 'br-rbs', label: 'Rebase selected branches on this tag' },
       { id: 'ref-colour', label: 'Set label colour…' },
       { id: 'copy', label: 'Copy name' },
     ]);
     expect(tagMenuEntries({ visible: (id) => id !== 'rebase' }).some((entry) => entry !== 'sep' && entry.id === 'rbi')).toBe(false);
+    expect(tagMenuEntries({ visible: (id) => id !== 'delete' }).some((entry) => entry !== 'sep' && entry.id === 'tag-del')).toBe(false);
   });
 
   it('hides the label colour action when visibility is off', () => {

@@ -41,6 +41,7 @@ export const state = {
   remoteTagSeq: 0,
   remoteTagLoading: false,
   remoteTagCommits: new Map<string, string>(),
+  remoteTagErrors: new Set<string>(),
   tagMark: (null) as { commit: string; name: string | null } | null,
   confirmOk: (null) as (() => void) | null,
   compareBase: (null) as string | null,

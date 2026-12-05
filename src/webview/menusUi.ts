@@ -8,7 +8,8 @@ import { folderFoldPlan, folderMenu } from '../shared/fileTree';
 import { rebaseRevision } from '../shared/gitArgs';
 import { gitAtLeast } from '../shared/graph';
 import { checkSquashRange } from '../shared/historyActions';
-import { addTagDialogHtml, parsePushMode, pushBranchDialogHtml, pushTagDialogHtml } from '../shared/pushDialog';
+import { addTagDialogHtml, deleteTagDialogHtml, parsePushMode, pushBranchDialogHtml, pushTagDialogHtml } from '../shared/pushDialog';
+import { rewordDialogHtml } from '../shared/rewordDialog';
 import { copySelectionItem } from '../shared/selectionCopy';
 import { UNCOMMITTED } from '../shared/types';
 import { defaultWorktreeLocation, suggestedWorktreeFolder, worktreeDialogHtml, worktreeFormState } from '../shared/worktreeDialog';
@@ -287,11 +288,26 @@ export function onMenu(ev: Event): void {
     }
     if (id === 'st-br') gitDialog(t('Branch from stash'), `<input id="bn" />`, () => act({ kind: 'stashCreateBranch', name: applySpaceSubstitution((document.getElementById('bn') as HTMLInputElement).value, sp), stash: r.name.split(' ')[0] ?? r.name }));
     if (id === 'tag-del') {
-      const p = clickPoint(ev);
-      showConfirmTip(t('Delete tag {0}?', r.name), () => {
-        rayCatDeleteTag(r.name);
-        act({ kind: 'deleteTag', name: r.name });
-      }, p.x, p.y);
+      const localExists =
+        state.snap.filterRefs.some((ref) => ref.kind === 'tag' && ref.name === r.name) ||
+        state.snap.commits.some((commit) => commit.refs.some((ref) => ref.kind === 'tag' && ref.name === r.name));
+      gitDialog(
+        t('Delete tag'),
+        deleteTagDialogHtml(
+          state.snap.remotes.map((x) => x.name),
+          { localExists },
+        ),
+        () => {
+          const localEl = document.getElementById('del-local') as HTMLInputElement | null;
+          const local = localEl != null && !localEl.disabled && localEl.checked;
+          const remotes = selectedPushRemotes();
+          if (!local && !remotes.length) return;
+          if (local) rayCatDeleteTag(r.name);
+          act({ kind: 'deleteTag', name: r.name, local, remotes });
+        },
+        clickPoint(ev),
+      );
+      watchRemoteTags(r.hash, r.name);
     }
     if (id === 'tag-push') {
       gitDialog(t('Push tag'), pushTagDialogHtml(state.snap.remotes.map((x) => x.name)), () => {
@@ -484,7 +500,7 @@ export function onMenu(ev: Event): void {
       nameInput?.focus();
       nameInput?.select();
     }
-    if (id === 'c-rw') gitDialog(t('Reword'), `<textarea id="msg">${esc(c.subject)}</textarea>`, () => act({ kind: 'reword', hash: c.hash, message: (document.getElementById('msg') as HTMLTextAreaElement).value }), clickPoint(ev));
+    if (id === 'c-rw') gitDialog(t('Reword'), rewordDialogHtml(c.subject), () => act({ kind: 'reword', hash: c.hash, message: (document.getElementById('msg') as HTMLTextAreaElement).value }), clickPoint(ev));
     if (id === 'c-am') openAmendDialog(c);
   }
   if (state.ctxFile && state.details) {

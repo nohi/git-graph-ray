@@ -174,3 +174,70 @@ describe('squashRange', () => {
     expect(git('rev-parse', 'HEAD')).toBe(before);
   });
 });
+
+describe('deleteTag', () => {
+  function bareRemote(): string {
+    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'ggr-remote-'));
+    execFileSync('git', ['init', '--bare', '-q', bare], { encoding: 'utf8' });
+    remotesToClean.push(bare);
+    return bare;
+  }
+
+  function remoteTags(bare: string): string {
+    return execFileSync('git', ['ls-remote', '--tags', bare], { encoding: 'utf8' });
+  }
+
+  const remotesToClean: string[] = [];
+
+  afterEach(() => {
+    for (const dir of remotesToClean.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('deletes only the local tag when no remote is selected', async () => {
+    const origin = bareRemote();
+    git('tag', 'v1');
+    git('remote', 'add', 'origin', origin);
+    git('push', '-q', 'origin', 'v1');
+    await runGitAction('git', repo, { kind: 'deleteTag', name: 'v1', local: true, remotes: [] }, { signCommits: false, signTags: false });
+    expect(git('tag', '-l')).not.toContain('v1');
+    expect(remoteTags(origin)).toContain('refs/tags/v1');
+  });
+
+  it('deletes the tag on every selected remote and keeps the local tag when Local is off', async () => {
+    const origin = bareRemote();
+    const upstream = bareRemote();
+    git('tag', 'v1');
+    git('remote', 'add', 'origin', origin);
+    git('remote', 'add', 'upstream', upstream);
+    git('push', '-q', 'origin', 'v1');
+    git('push', '-q', 'upstream', 'v1');
+    expect(remoteTags(origin)).toContain('refs/tags/v1');
+    expect(remoteTags(upstream)).toContain('refs/tags/v1');
+    await runGitAction('git', repo, { kind: 'deleteTag', name: 'v1', local: false, remotes: ['origin', 'upstream'] }, { signCommits: false, signTags: false });
+    expect(remoteTags(origin)).not.toContain('refs/tags/v1');
+    expect(remoteTags(upstream)).not.toContain('refs/tags/v1');
+    expect(git('tag', '-l')).toContain('v1');
+  });
+
+  it('deletes the local tag together with the selected remotes', async () => {
+    const origin = bareRemote();
+    git('tag', 'v1');
+    git('remote', 'add', 'origin', origin);
+    git('push', '-q', 'origin', 'v1');
+    await runGitAction('git', repo, { kind: 'deleteTag', name: 'v1', local: true, remotes: ['origin'] }, { signCommits: false, signTags: false });
+    expect(remoteTags(origin)).not.toContain('refs/tags/v1');
+    expect(git('tag', '-l')).not.toContain('v1');
+  });
+
+  it('keeps the local tag and earlier remote deletions when a later remote fails', async () => {
+    const origin = bareRemote();
+    git('tag', 'v1');
+    git('remote', 'add', 'origin', origin);
+    git('push', '-q', 'origin', 'v1');
+    await expect(
+      runGitAction('git', repo, { kind: 'deleteTag', name: 'v1', local: true, remotes: ['origin', 'missing'] }, { signCommits: false, signTags: false }),
+    ).rejects.toMatchObject({ pushedRemotes: ['origin'] });
+    expect(remoteTags(origin)).not.toContain('refs/tags/v1');
+    expect(git('tag', '-l')).toContain('v1');
+  });
+});

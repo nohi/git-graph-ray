@@ -165,8 +165,8 @@ export function tagMenuEntries(opts: {
 }): MenuEntry[] {
   const v = opts.visible;
   return keep([
-    v('delete') && { id: 'tag-del', label: t('Delete') },
-    v('push') && { id: 'tag-push', label: t('Push') },
+    v('delete') && { id: 'tag-del', label: t('Delete tags') },
+    v('push') && { id: 'tag-push', label: t('Push tags') },
     v('rebase') && { id: 'rbi', label: rebaseInteractiveLabel('tag') },
     selectedRebaseEntry(opts, 'tag'),
     v('colour') && { id: 'ref-colour', label: t('Set label colour…') },

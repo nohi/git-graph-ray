@@ -29,6 +29,19 @@ export function defaultRepoSettings(): RepoSettings {
   return { hideRemotes: [], issueLinking: null, pullRequest: null };
 }
 
+export type DialogKeyLike = {
+  key: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  isComposing?: boolean;
+};
+
+/** Ctrl+Enter (Cmd+Enter on macOS) confirms a dialog, including from a textarea where plain Enter inserts a newline. */
+export function isCtrlEnterSubmitKey(ev: DialogKeyLike): boolean {
+  return ev.key === 'Enter' && Boolean(ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.isComposing;
+}
+
 export function applySpaceSubstitution(value: string, mode: 'keep' | 'hyphen' | 'underscore'): string {
   if (mode === 'hyphen') return value.replaceAll(' ', '-');
   if (mode === 'underscore') return value.replaceAll(' ', '_');
