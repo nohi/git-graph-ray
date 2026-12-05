@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -17,17 +17,32 @@ function fallbackDir(): string {
 }
 
 /**
+ * Resolves a path the way Git reports it. On Windows the `.native` variant
+ * also expands 8.3 short names (for example `RUNNER~1`), which plain
+ * `realpathSync` leaves untouched. Falls back to the input when resolving fails.
+ */
+function canonicalize(dir: string): string {
+  try {
+    return realpathSync.native(dir);
+  } catch {
+    return dir;
+  }
+}
+
+/**
  * Creates a temporary directory for tests. Uses the system temp directory, but
  * falls back to a repository-local directory (which `tmp/` keeps out of Git)
  * when the system temp directory is not writable, for example inside a sandbox
  * that denies temp writes. `prefix` follows the `mkdtempSync` naming rules.
+ * The returned path is canonicalized so it can be compared with paths that
+ * Git reports.
  */
 export function makeTempDir(prefix: string): string {
   try {
-    return mkdtempSync(join(tmpdir(), prefix));
+    return canonicalize(mkdtempSync(join(tmpdir(), prefix)));
   } catch (error) {
     if (error instanceof Error && 'code' in error && UNWRITABLE_TEMP.has((error as NodeJS.ErrnoException).code ?? '')) {
-      return mkdtempSync(join(fallbackDir(), prefix));
+      return canonicalize(mkdtempSync(join(fallbackDir(), prefix)));
     }
     throw error;
   }
