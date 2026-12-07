@@ -4,8 +4,8 @@ export function formatDate(unix: number, format: DateFormat, now = Date.now()): 
   if (!unix) return '';
   const d = new Date(unix * 1000);
   if (format === 'relative') return relative(unix, now);
-  if (format === 'isoDate') return d.toISOString().slice(0, 10);
-  if (format === 'iso') return d.toISOString().replace('T', ' ').slice(0, 19);
+  if (format === 'isoDate') return isoDate(d);
+  if (format === 'iso') return `${isoDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   const date = d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
   if (format === 'date') return date;
   const time = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -36,6 +36,14 @@ export function firstCommitIndexForDate(
     if (t < range.start) return { index: i, status: 'before' };
   }
   return { index: -1, status: sawCommit ? 'need-more' : 'empty' };
+}
+
+function pad(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function isoDate(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 function relative(unix: number, now: number): string {

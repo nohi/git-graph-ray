@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.2
+
+### Fixes
+
+- Render `iso` and `isoDate` dates in local time instead of UTC.
+
 ## v0.9.1
 
 ### Features

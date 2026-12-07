@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { firstCommitIndexForDate, formatDate } from './date';
 
+// Exercise a non-UTC zone so iso/isoDate render in local time, not UTC.
+// (Node on Windows ignores TZ, but the dev machine is already JST.)
+process.env.TZ = 'Asia/Tokyo';
+
 describe('formatDate', () => {
   it('formats iso date', () => {
     expect(formatDate(0, 'isoDate')).toBe('');
-    expect(formatDate(1700000000, 'isoDate')).toBe('2023-11-14');
+    expect(formatDate(0, 'iso')).toBe('');
+  });
+
+  it('renders iso and isoDate in local time', () => {
+    const unix = Math.floor(new Date(2023, 10, 14, 22, 13, 20).getTime() / 1000);
+    expect(formatDate(unix, 'isoDate')).toBe('2023-11-14');
+    expect(formatDate(unix, 'iso')).toBe('2023-11-14 22:13:20');
+  });
+
+  it('keeps a 15:00 JST commit at 15:00', () => {
+    const unix = Math.floor(new Date(2024, 4, 6, 15, 0, 0).getTime() / 1000);
+    expect(formatDate(unix, 'iso')).toBe('2024-05-06 15:00:00');
+    expect(formatDate(unix, 'isoDate')).toBe('2024-05-06');
   });
 });
 
